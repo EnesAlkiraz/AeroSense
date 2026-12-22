@@ -19,3 +19,19 @@ buildscript {
 }
 
 apply plugin: "com.facebook.react.rootproject"
+
+// AGP 8+ no longer generates BuildConfig unless buildFeatures.buildConfig is enabled.
+// React Native's Gradle plugin turns this on only for libraries that apply
+// `com.facebook.react`. react-native-bluetooth-classic does not, but its Java
+// sources import kjd.reactnative.bluetooth.BuildConfig.
+subprojects { subproject ->
+    if (subproject.name == "react-native-bluetooth-classic") {
+        subproject.pluginManager.withPlugin("com.android.library") {
+            subproject.extensions
+                .getByType(com.android.build.api.variant.LibraryAndroidComponentsExtension)
+                .finalizeDsl { ext ->
+                    ext.buildFeatures.buildConfig = true
+                }
+        }
+    }
+}
