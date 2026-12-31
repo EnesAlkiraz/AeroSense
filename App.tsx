@@ -193,8 +193,8 @@ const ACCENT = {
 };
 
 const DEFAULT_THRESHOLDS: Record<MonitorMode, number> = {
-  car: 150,
-  home: 250,
+  car: 450,
+  home: 450,
 };
 
 const MODE_LABELS: Record<MonitorMode, string> = {
@@ -202,10 +202,10 @@ const MODE_LABELS: Record<MonitorMode, string> = {
   home: 'Ev Modu',
 };
 
-const THRESHOLD_MIN = 50;
-const THRESHOLD_MAX = 500;
+const THRESHOLD_MIN = 100;
+const THRESHOLD_MAX = 800;
 const THRESHOLD_STEP = 10;
-const MEDIUM_PPM_FLOOR = 100;
+const MEDIUM_PPM_FLOOR = 350;
 const HISTORY_LIMIT = 50;
 const TREND_LIMIT = 24;
 const SERIAL_LIMIT = 15;
@@ -250,25 +250,19 @@ const TABS: { key: TabKey; label: string; hint: string }[] = [
 
 const PPM_GUIDE = [
   {
-    range: '0 – 150',
+    range: '0 – 349',
     label: 'İyi',
     detail: 'Temiz / kabul edilebilir iç ortam havası',
     color: ACCENT.safe,
   },
   {
-    range: '151 – 250',
+    range: '350 – 449',
     label: 'Orta',
     detail: 'Havalandırma önerilir',
     color: ACCENT.medium,
   },
   {
-    range: '251 – 400',
-    label: 'Riskli',
-    detail: 'Hassas kişiler etkilenebilir',
-    color: ACCENT.risky,
-  },
-  {
-    range: '400+',
+    range: '450+',
     label: 'Tehlikeli',
     detail: 'Ortamı derhal havalandırın',
     color: ACCENT.danger,
@@ -310,11 +304,10 @@ function niceScaleMax(value: number): number {
 }
 
 function getAirQualityLevel(ppm: number, threshold: number): AirQualityLevel {
-  if (ppm > threshold) {
+  if (ppm >= threshold) {
     return 'danger';
   }
-  const mediumFloor = Math.min(MEDIUM_PPM_FLOOR, threshold * 0.7);
-  if (ppm > mediumFloor) {
+  if (ppm >= MEDIUM_PPM_FLOOR) {
     return 'medium';
   }
   return 'safe';
@@ -873,7 +866,7 @@ const TrendChart = memo(
                     3,
                     plotHeight,
                   );
-                  const overLimit = metric === 'ppm' && value > threshold;
+                  const overLimit = metric === 'ppm' && value >= threshold;
                   const isLatest = index === values.length - 1;
                   return (
                     <View
@@ -1100,7 +1093,7 @@ function AppContent({
 
   const evaluateAlarm = useCallback(async (nextPpm: number) => {
     const activeThreshold = thresholdRef.current;
-    if (nextPpm > activeThreshold) {
+    if (nextPpm >= activeThreshold) {
       if (!alertSentRef.current) {
         alertSentRef.current = true;
         setAlarmEvents(count => count + 1);
@@ -1643,7 +1636,6 @@ function AppContent({
     refreshBondedDevices,
   ]);
 
-  const mediumSimulationPpm = Math.round(threshold * 0.8);
   const heroTone = !hasReading
     ? {
         backgroundColor: theme.card,
@@ -1999,27 +1991,27 @@ function AppContent({
         {scenarioOpen ? (
           <View style={styles.scenarioChips}>
             <Pressable
-              onPress={() => applySimulation(75)}
+              onPress={() => applySimulation(250)}
               style={[styles.scenarioChip, { borderColor: theme.safe }]}
             >
               <Text style={[styles.scenarioChipText, { color: theme.safe }]}>
-                75 İyi
+                250 İyi
               </Text>
             </Pressable>
             <Pressable
-              onPress={() => applySimulation(mediumSimulationPpm)}
+              onPress={() => applySimulation(400)}
               style={[styles.scenarioChip, { borderColor: theme.medium }]}
             >
               <Text style={[styles.scenarioChipText, { color: theme.medium }]}>
-                Orta
+                400 Orta
               </Text>
             </Pressable>
             <Pressable
-              onPress={() => applySimulation(320)}
+              onPress={() => applySimulation(500)}
               style={[styles.scenarioChip, { borderColor: theme.danger }]}
             >
               <Text style={[styles.scenarioChipText, { color: theme.danger }]}>
-                320 Alarm
+                500 Alarm
               </Text>
             </Pressable>
           </View>
@@ -2328,7 +2320,7 @@ function AppContent({
       <View style={styles.card}>
         <Text style={styles.sectionTitle}>Alarm Eşiği</Text>
         <Text style={styles.helperText}>
-          {MODE_LABELS[mode]} için sınırı 10 PPM adımlarla 50–500 arasında
+          {MODE_LABELS[mode]} için sınırı 10 PPM adımlarla 100–800 arasında
           ayarlayın.
         </Text>
         <View style={styles.thresholdRow}>
@@ -2447,7 +2439,7 @@ function AppContent({
           göre alarm üretir.
         </Text>
         <Text style={styles.guideMeta}>
-          Varsayılan eşikler: Araç 150 PPM · Ev 250 PPM
+          Varsayılan eşikler: Araç 450 PPM · Ev 450 PPM
         </Text>
         <Text style={styles.guideMeta}>
           Bluetooth Classic HC-05 · DHT11 · MQ-135
